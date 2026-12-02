@@ -1,5 +1,9 @@
 # Change Log
 
+# 2026-12-02
+### Changed
+- Management Agent container image has been updated to version 1.16.0
+
 # 2026-11-11
 ### Changed
 - Management Agent container image has been updated to version 1.15.0
