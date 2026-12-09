@@ -1,5 +1,13 @@
 # Change Log
 
+# 2026-12-09
+### Changed
+- Fluentd collector container image has been updated to version 2.3.0-ol8.
+- addressable and msgpack gems have been pinned to versions 2.10.0 and 1.8.7 respectively for custom collector builds.
+- OCI ONM and Log Analytics Helm chart versions have been updated to 4.6.0.
+### Breaking Changes
+- Standalone Log Analytics Helm chart installations must now supply image.url explicitly. The default collector image is maintained by the OCI ONM parent chart.
+
 # 2026-11-11
 ### Changed
 - Management Agent container image has been updated to version 1.15.0

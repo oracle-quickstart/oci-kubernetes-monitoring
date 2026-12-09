@@ -1,6 +1,6 @@
 # oci-onm-logan
 
-![Version: 3.0.0](https://img.shields.io/badge/Version-3.0.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 3.0.0](https://img.shields.io/badge/AppVersion-3.0.0-informational?style=flat-square)
+![Version: 4.6.0](https://img.shields.io/badge/Version-4.6.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 3.0.0](https://img.shields.io/badge/AppVersion-3.0.0-informational?style=flat-square)
 
 Charts for sending Kubernetes platform logs, compute logs, and Kubernetes Objects information to OCI Log Analytics.
 
@@ -8,13 +8,15 @@ Charts for sending Kubernetes platform logs, compute logs, and Kubernetes Object
 
 | Repository | Name | Version |
 |------------|------|---------|
-| file://../common | oci-onm-common | 3.0.0 |
+| file://../common | oci-onm-common | 3.1.0 |
+
+Standalone Log Analytics installations and upgrades to `4.6.0` must set `image.url` explicitly. OCI ONM supplies its default Fluentd collector image to the subchart.
 
 ## Values
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| authtype | string | `"InstancePrincipal"` | Allowed values: InstancePrincipal, config |
+| authtype | string | `"InstancePrincipal"` | Allowed values: InstancePrincipal, config, WorkloadIdentity |
 | extraEnv | list | `[]` | Use this to tag all the collected logs with one or more key:value pairs. Key must be a valid field in Log Analytics metadata: "Client Host Region": "PCT" "Environment": "Production" "Third key": "Third Value" @param extra environment variables. Example   name: ENV_VARIABLE_NAME   value: ENV_VARIABLE_VALUE |
 | extraVolumeMounts | list | `[]` | @param extraVolumeMounts Mount extra volume(s). Example:   - name: tmpDir     mountPath: /tmp |
 | extraVolumes | list | `[]` | @param extraVolumes Extra volumes. Example:   - name: tmpDir     hostPath:         path: /tmp log |
@@ -60,11 +62,11 @@ Charts for sending Kubernetes platform logs, compute logs, and Kubernetes Object
 | global.resourceNamePrefix | string | `"oci-onm"` | Resource names prefix used, where allowed. |
 | image.imagePullPolicy | string | `"Always"` | Image pull policy |
 | image.imagePullSecrets | string | `nil` |  |
-| image.url | string | `"container-registry.oracle.com/oci_observability_management/oci-la-fluentd-collector:1.1.0"` | Replace this value with actual docker image url |
+| image.url | string | `""` | Collector image URL. Set a non-empty value for standalone installations and upgrades. OCI ONM supplies it through `oci-onm-logan.image.url`. |
 | kubernetesClusterID | string | `nil` | OKE Cluster OCID e.g. ocid1.cluster.oc1.phx.aaaaaaaahhbadf3rxa62faaeixanvr7vftmkg6hupycbf4qszctf2wbmqqxq |
 | kubernetesClusterName | string | `nil` | Kubernetes Cluster name. Need not be the OKE Cluster display name. e.g. production-cluster |
 | namespace | string | `"{{ .Values.global.namespace }}"` | Kubernetes Namespace for deploying monitoring resources deployed by this chart. |
-| objectsPollingFrequency | string | `"5m"` | Collection frequency (in minutes) for Kubernetes Objects |
+| objectsPollingFrequency | string | `"5m"` | Legacy setting. Use `k8sDiscovery.objects.cronSchedule` to schedule Kubernetes object discovery. |
 | oci-onm-common.createNamespace | bool | `true` | Automatically create namespace for all resources (namespaced) used by OCI Kubernetes Monitoring Solution. |
 | oci-onm-common.createServiceAccount | bool | `true` | Automatically create, a readonly cluster role, cluster role binding and serviceaccount is required # to read various cluster objects for monitoring. If set to false serviceaccount value must be provided in the parent chart. Refer, README for the cluster role definition and other details. |
 | oci-onm-common.namespace | string | `"{{ .Values.global.namespace }}"` | Kubernetes Namespace for creating serviceaccount. Default: oci-onm |

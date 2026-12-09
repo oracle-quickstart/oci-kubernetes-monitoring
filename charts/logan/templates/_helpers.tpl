@@ -11,6 +11,10 @@
   {{- end }}
 {{- end -}}
 
+{{- define "logan.image" -}}
+  {{- required "image.url is required for oci-onm-logan; standalone installations must supply the collector image URL" (get (.Values.image | default dict) "url" | default "" | trim) -}}
+{{- end -}}
+
 # Prefix for all resources created using this chart.
 {{- define "logan.resourceNamePrefix" -}}
   {{- if .Values.resourceNamePrefix -}}

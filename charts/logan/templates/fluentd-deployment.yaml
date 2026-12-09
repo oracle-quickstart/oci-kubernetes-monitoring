@@ -37,7 +37,7 @@ spec:
       {{- end}}
       containers:
       - name: {{ $resourceNamePrefix }}-ekscp-fluentd
-        image: {{ .Values.image.url }}
+        image: {{ include "logan.image" . | quote }}
         imagePullPolicy: {{ default "IfNotPresent" .Values.image.imagePullPolicy }}
         env:
           - name: FLUENTD_CONF
