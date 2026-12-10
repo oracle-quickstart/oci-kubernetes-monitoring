@@ -64,10 +64,7 @@
       ],
       "properties": {
         "url": {
-          "type": "string",
-          "minLength": 1,
-          "pattern": "\\S",
-          "description": "image.url is required. Supplied by the ONM parent chart; standalone installations must provide a collector image URL."
+          "type": "string"
         },
         "pullPolicy": {
           "type": "string",

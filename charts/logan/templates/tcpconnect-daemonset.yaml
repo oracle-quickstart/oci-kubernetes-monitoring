@@ -37,7 +37,7 @@ spec:
       {{- end}}
       containers:
       - name: {{ $resourceNamePrefix }}-logan-tcpconnect
-        image: {{ include "logan.image" . | quote }}
+        image: {{ .Values.image.url }}
         command:
         - /bin/bash
         - -c

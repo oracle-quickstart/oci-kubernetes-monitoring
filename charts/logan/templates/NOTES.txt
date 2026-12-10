@@ -1,0 +1,6 @@
+{{- if eq .Values.image.url "container-registry.oracle.com/oci_observability_management/oci-la-fluentd-collector:2.1.0-ol8" }}
+WARNING (2026-12-10): The standalone Log Analytics chart retains Fluentd collector image
+2.1.0-ol8 as its default for compatibility. The default will stay at this tag and will
+be deprecated in a future release. Set image.url explicitly in your Helm values to
+select a collector image.
+{{- end }}

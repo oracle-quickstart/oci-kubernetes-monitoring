@@ -31,7 +31,7 @@ spec:
           {{- end }}
           containers:
           - name: k8-discovery-job
-            image: {{ include "logan.image" . | quote }}
+            image: {{ .Values.image.url }}
             {{- if eq $authtype "config" }}
             volumeMounts:
             - name: ociconfigdir

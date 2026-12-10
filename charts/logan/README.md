@@ -10,7 +10,7 @@ Charts for sending Kubernetes platform logs, compute logs, and Kubernetes Object
 |------------|------|---------|
 | file://../common | oci-onm-common | 3.1.0 |
 
-Standalone Log Analytics installations and upgrades to `4.6.0` must set `image.url` explicitly. OCI ONM supplies its default Fluentd collector image to the subchart.
+Standalone Log Analytics installations and upgrades retain the `2.1.0-ol8` collector default. As announced on 2026-12-10, this default will stay at that tag and will be deprecated in a future release. Set `image.url` to select another image. OCI ONM supplies its own collector image to the subchart.
 
 ## Values
 
@@ -62,7 +62,7 @@ Standalone Log Analytics installations and upgrades to `4.6.0` must set `image.u
 | global.resourceNamePrefix | string | `"oci-onm"` | Resource names prefix used, where allowed. |
 | image.imagePullPolicy | string | `"Always"` | Image pull policy |
 | image.imagePullSecrets | string | `nil` |  |
-| image.url | string | `""` | Collector image URL. Set a non-empty value for standalone installations and upgrades. OCI ONM supplies it through `oci-onm-logan.image.url`. |
+| image.url | string | `"container-registry.oracle.com/oci_observability_management/oci-la-fluentd-collector:2.1.0-ol8"` | Standalone collector image URL. OCI ONM sets the subchart image through `oci-onm-logan.image.url`. |
 | kubernetesClusterID | string | `nil` | OKE Cluster OCID e.g. ocid1.cluster.oc1.phx.aaaaaaaahhbadf3rxa62faaeixanvr7vftmkg6hupycbf4qszctf2wbmqqxq |
 | kubernetesClusterName | string | `nil` | Kubernetes Cluster name. Need not be the OKE Cluster display name. e.g. production-cluster |
 | namespace | string | `"{{ .Values.global.namespace }}"` | Kubernetes Namespace for deploying monitoring resources deployed by this chart. |

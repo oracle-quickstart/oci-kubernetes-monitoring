@@ -41,7 +41,7 @@ spec:
       {{- end}}
       containers:
       - name: {{ $resourceNamePrefix }}-fluentd
-        image: {{ include "logan.image" . | quote }}
+        image: {{ .Values.image.url }}
         imagePullPolicy: {{ default "IfNotPresent" .Values.image.imagePullPolicy }}
         {{- if .Values.privileged }}
         securityContext:
