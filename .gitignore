@@ -63,6 +63,7 @@ logan/util/*
 charts/tests/
 charts/**/Chart.lock
 charts/**/charts/
+*.tgz
 
 # RM Schema Validation
 meta-schema.yaml

@@ -1,6 +1,6 @@
 # oci-onm
 
-![Version: 3.0.0](https://img.shields.io/badge/Version-3.0.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 3.0.0](https://img.shields.io/badge/AppVersion-3.0.0-informational?style=flat-square)
+![Version: 4.6.0](https://img.shields.io/badge/Version-4.6.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 3.0.0](https://img.shields.io/badge/AppVersion-3.0.0-informational?style=flat-square)
 
 Helm chart for collecting Kubernetes logs & objects and metrics using Fluentd and ManagementAgent into OCI Log Analytics and OCI Monitoring respectively.
 
@@ -8,9 +8,9 @@ Helm chart for collecting Kubernetes logs & objects and metrics using Fluentd an
 
 | Repository | Name | Version |
 |------------|------|---------|
-| file://../common | oci-onm-common | 3.0.0 |
-| file://../logan | oci-onm-logan | 3.0.0 |
-| file://../mgmt-agent | oci-onm-mgmt-agent | 3.0.0 |
+| file://../common | oci-onm-common | 3.1.0 |
+| file://../logan | oci-onm-logan | 4.6.0 |
+| file://../mgmt-agent | oci-onm-mgmt-agent | 3.0.6 |
 
 ## Values
 
@@ -25,7 +25,7 @@ Helm chart for collecting Kubernetes logs & objects and metrics using Fluentd an
 | oci-onm-common.namespace | string | `"{{ .Values.global.namespace }}"` | Kubernetes Namespace in which the serviceaccount to be created. |
 | oci-onm-common.resourceNamePrefix | string | `"{{ .Values.global.resourceNamePrefix }}"` | Prefix to be attached to resources created through this chart. Not all resources may have this prefix. |
 | oci-onm-common.serviceAccount | string | `"{{ .Values.global.resourceNamePrefix }}"` | Name of the Kubernetes ServiceAccount |
-| oci-onm-logan.image.url | string | `"container-registry.oracle.com/oci_observability_management/oci-la-fluentd-collector:1.1.0"` |  |
+| oci-onm-logan.image.url | string | `"container-registry.oracle.com/oci_observability_management/oci-la-fluentd-collector:2.3.0-ol8"` | Default collector image supplied to the Log Analytics subchart. |
 | oci-onm-logan.kubernetesClusterID | string | `"{{ .Values.global.kubernetesClusterID }}"` |  |
 | oci-onm-logan.kubernetesClusterName | string | `"{{ .Values.global.kubernetesClusterName }}"` |  |
 | oci-onm-logan.namespace | string | `"{{ .Values.global.namespace }}"` |  |
@@ -35,8 +35,8 @@ Helm chart for collecting Kubernetes logs & objects and metrics using Fluentd an
 | oci-onm-logan.serviceAccount | string | `"{{ .Values.global.resourceNamePrefix }}"` |  |
 | oci-onm-mgmt-agent.kubernetesCluster.name | string | `"{{ .Values.global.kubernetesClusterName }}"` |  |
 | oci-onm-mgmt-agent.mgmtagent.image.secret | string | `nil` |  |
-| oci-onm-mgmt-agent.mgmtagent.image.url | string | `"container-registry.oracle.com/oci_observability_management/oci-management-agent:1.3.0"` |  |
-| oci-onm-mgmt-agent.mgmtagent.installKey | string | `"resources/input.rsp"` | Copy the downloaded Management Agent Install Key file under root helm directory as resources/input.rsp . Provide either installKeyFileContent or installKey as an install key |
+| oci-onm-mgmt-agent.mgmtagent.image.url | string | `"container-registry.oracle.com/oci_observability_management/oci-management-agent:1.15.0"` | Default image supplied to the Management Agent subchart. |
+| oci-onm-mgmt-agent.mgmtagent.installKey | string | `"resources/input.rsp"` | Install key path inside the Management Agent chart package. `oci-onm-mgmt-agent.mgmtagent.installKeyFileContent` takes precedence when supplied. |
 | oci-onm-mgmt-agent.mgmtagent.installKeyFileContent | string | `nil` | Provide the base64 encoded content of the Management Agent Install Key file (e.g. `cat input.rsp \| base64 -w 0`). Provide either installKeyFileContent or installKey as an install key |
 | oci-onm-mgmt-agent.namespace | string | `"{{ .Values.global.namespace }}"` |  |
 | oci-onm-mgmt-agent.oci-onm-common.enabled | bool | `false` |  |
