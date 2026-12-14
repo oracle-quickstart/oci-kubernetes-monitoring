@@ -1,0 +1,5 @@
+{{- if and (eq .Template.BasePath (printf "%s/templates" .Chart.Name)) (eq .Values.image.url "container-registry.oracle.com/oci_observability_management/oci-la-fluentd-collector:2.3.0-ol8") }}
+WARNING (2026-12-10)
+The standalone Log Analytics chart pins its final default Fluentd collector image
+to 2.3.0-ol8. Set image.url explicitly in your Helm values to use a newer collector image.
+{{- end }}

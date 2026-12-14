@@ -1,7 +1,7 @@
 GEM
   remote: https://rubygems.org/
   specs:
-    addressable (2.9.0)
+    addressable (2.10.0)
       public_suffix (>= 2.0.2, < 8.0)
     async (2.42.0)
       console (~> 1.29)
@@ -151,7 +151,7 @@ GEM
     mime-types (3.5.2)
       mime-types-data (~> 3.2015)
     mime-types-data (3.2024.0702)
-    msgpack (1.8.5)
+    msgpack (1.8.7)
     multi_json (1.15.0)
     net-http (0.9.1)
       uri (>= 0.11.1)

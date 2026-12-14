@@ -1,6 +1,6 @@
 # oci-onm-common
 
-![Version: 3.0.0](https://img.shields.io/badge/Version-3.0.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 3.0.0](https://img.shields.io/badge/AppVersion-3.0.0-informational?style=flat-square)
+![Version: 3.1.0](https://img.shields.io/badge/Version-3.1.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 3.0.0](https://img.shields.io/badge/AppVersion-3.0.0-informational?style=flat-square)
 
 Common resources for OCI Kubernetes Monitoring solution helm charts
 
@@ -9,7 +9,7 @@ Common resources for OCI Kubernetes Monitoring solution helm charts
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | createNamespace | bool | `true` | Automatically create namespace for all resources (namespaced) used by OCI Kubernetes Monitoring Solution. |
-| createServiceAccount | bool | `true` | Automatically create, a readonly cluster role, cluster role binding and serviceaccount is required # to read various cluster objects for monitoring. If set to false serviceaccount value must be provided in the parent chart. Refer, README for the cluster role definition and other details. |
+| createServiceAccount | bool | `true` | Create the ServiceAccount and its RBAC, including cluster-wide read permissions and namespaced discovery ConfigMap permissions. If false, configure the consuming charts to use an existing ServiceAccount with equivalent permissions. |
 | namespace | string | `"oci-onm"` | Kubernetes Namespace for creating serviceaccount. Default: oci-onm |
 | resourceNamePrefix | string | `"oci-onm"` | Resoure Name Prefix: Wherever allowed, this prefix will be used with all resources used by this chart |
 
