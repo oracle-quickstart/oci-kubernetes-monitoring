@@ -1,5 +1,9 @@
 # Change Log
 
+# 2026-12-14
+### Changed
+- Management Agent container image has been updated to version 1.16.0
+
 # 2026-12-10
 ### Changed
 - Fluentd collector container image has been updated to version 2.3.0-ol8.
