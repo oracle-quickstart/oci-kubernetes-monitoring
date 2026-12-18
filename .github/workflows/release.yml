@@ -1,29 +1,198 @@
-# # # # Copyright (c) 2023, 2024, Oracle and/or its affiliates.
-# # # # Licensed under the Universal Permissive License v1.0 as shown at https://oss.oracle.com/licenses/upl.
+# Copyright (c) 2023, 2024, Oracle and/or its affiliates.
+# Licensed under the Universal Permissive License v1.0 as shown at https://oss.oracle.com/licenses/upl.
 name: Release Charts
 
 on:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: helm-chart-release
+  queue: max
 
 jobs:
   release:
-    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pages: read
     steps:
-      - name: Checkout
-        uses: actions/checkout@v3
+      - name: Check out release source
+        uses: actions/checkout@v6
         with:
-          fetch-depth: 0
+          persist-credentials: false
 
-      - name: Configure Git
-        run: |
-          git config user.name "$GITHUB_ACTOR"
-          git config user.email "$GITHUB_ACTOR@users.noreply.github.com"
-
-      - name: Run chart-releaser
-        uses: helm/chart-releaser-action@v1.5.0
+      - name: Check out the existing Helm repository
+        uses: actions/checkout@v6
         with:
-          charts_dir: charts
+          ref: gh-pages
+          path: pages
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v6
+
+      - name: Check the chart version and release status
+        id: chart
         env:
-          CR_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(helm show chart charts/oci-onm | awk '/^version: / { print $2 }')
+          test -n "$version"
+          tag="oci-onm-$version"
+          repository=$(gh api graphql \
+            -f owner="${GITHUB_REPOSITORY%/*}" -f name="${GITHUB_REPOSITORY#*/}" -f tag="$tag" \
+            -f query='query($owner: String!, $name: String!, $tag: String!) {
+              repository(owner: $owner, name: $name) {
+                release(tagName: $tag) { databaseId isDraft }
+                latestRelease { tagName }
+              }
+            }' | jq -ec '.data.repository | select(has("release") and has("latestRelease"))')
+
+          status=$(jq -r 'if .release == null then "missing"
+            elif .release.isDraft then "draft" else "published" end' <<< "$repository")
+          latest_tag=$(jq -r '.latestRelease.tagName // empty' <<< "$repository")
+
+          if [[ "$status" != published && -n "$latest_tag" ]]; then
+            python3 - "$version" "$latest_tag" <<'PY'
+          import re
+          import sys
+
+          def version_key(version):
+              match = re.fullmatch(
+                  r"v?([0-9]+(?:\.[0-9]+){0,2})(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?"
+                  r"(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?",
+                  version,
+              )
+              if not match:
+                  sys.exit(f"::error::Invalid chart version: {version}")
+              core, prerelease = match.groups()
+              numbers = tuple(int(part) for part in core.split("."))
+              numbers += (0,) * (3 - len(numbers))
+              # Stable versions sort above prereleases. Numeric identifiers sort before text.
+              identifiers = tuple(
+                  (0, int(part)) if part.isdecimal() else (1, part)
+                  for part in (prerelease or "").split(".")
+              )
+              return numbers, prerelease is None, identifiers
+
+          version, latest_tag = sys.argv[1:]
+          prefix = "oci-onm-"
+          if not latest_tag.startswith(prefix):
+              sys.exit(f"::error::Cannot determine the chart version from the latest release tag: {latest_tag}")
+          if version_key(version) <= version_key(latest_tag.removeprefix(prefix)):
+              sys.exit(f"::error::Chart version {version} must be newer than the latest release ({latest_tag}).")
+          PY
+          fi
+
+          if [[ "$status" == draft ]]; then
+            draft_id=$(jq -er '.release.databaseId' <<< "$repository")
+            draft_target=$(gh api "repos/$GITHUB_REPOSITORY/releases/$draft_id" | jq -er '.target_commitish')
+            if [[ "$draft_target" != "$GITHUB_SHA" ]]; then
+              echo "::error::The draft release for $tag targets a different commit. Rerun the workflow for that commit."
+              exit 1
+            fi
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+
+      - name: Build chart and Resource Manager artifacts
+        if: steps.chart.outputs.status != 'published'
+        env:
+          TAG: ${{ steps.chart.outputs.tag }}
+        run: |
+          for chart in mgmt-agent logan oci-onm; do
+            helm dependency update "charts/$chart" --skip-refresh
+          done
+          helm lint charts/oci-onm \
+            --set-string 'oci-onm-logan.ociLANamespace=test,oci-onm-logan.ociLALogGroupID=test,oci-onm-logan.ociLAClusterEntityID=test' \
+            --set-json 'oci-onm-logan.fluentd.customLogs={}'
+          helm package charts/oci-onm --destination releases
+          test -s "releases/$TAG.tgz"
+          tar -czf releases/helm-chart.tgz charts
+          bash util/build_stack.sh -n oci-kubernetes-monitoring-stack
+          unzip -tq releases/oci-kubernetes-monitoring-stack.zip
+
+      - name: Publish GitHub release
+        if: steps.chart.outputs.status != 'published'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.chart.outputs.tag }}
+          RELEASE_STATUS: ${{ steps.chart.outputs.status }}
+          RELEASE_NOTES: >-
+            Helm chart for collecting Kubernetes logs & objects and metrics using
+            Fluentd and ManagementAgent into OCI Log Analytics and OCI Monitoring respectively.
+        run: |
+          # Prefer the peeled commit when an annotated tag already exists.
+          tag_commit=$(git -C pages ls-remote --sort=refname origin "refs/tags/$TAG" "refs/tags/$TAG^{}" \
+            | tail -n 1 | cut -f 1)
+          if [[ -n "$tag_commit" && "$tag_commit" != "$GITHUB_SHA" ]]; then
+            echo "::error::The existing Git tag $TAG points to a different commit. Bump the chart version."
+            exit 1
+          fi
+
+          if [[ "$RELEASE_STATUS" == missing ]]; then
+            gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "$TAG" --notes "$RELEASE_NOTES"
+          fi
+          gh release upload "$TAG" --clobber \
+            "releases/$TAG.tgz" \
+            releases/helm-chart.tgz \
+            releases/oci-kubernetes-monitoring-stack.zip
+          gh release edit "$TAG" --draft=false --notes "$RELEASE_NOTES"
+
+      - name: Update the chart index from the published package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.chart.outputs.tag }}
+        run: |
+          release_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG"
+          index_url="    - $release_url/$TAG.tgz"
+          test -s pages/index.yaml
+          if grep -Fxq "$index_url" pages/index.yaml; then
+            echo "$TAG is already indexed."
+            exit 0
+          fi
+
+          chart_dir=$(mktemp -d)
+          gh release download "$TAG" --pattern "$TAG.tgz" --dir "$chart_dir"
+          helm repo index "$chart_dir" --merge pages/index.yaml --url "$release_url"
+          grep -Fx "$index_url" "$chart_dir/index.yaml"
+          cp "$chart_dir/index.yaml" pages/index.yaml
+          git -C pages add index.yaml
+          git -C pages -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Publish $TAG in the Helm repository"
+          git -C pages push origin HEAD:gh-pages
+
+      - name: Build the existing Pages site
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./pages
+          destination: ./_site
+
+      - name: Verify the Pages homepage and chart index
+        run: |
+          test -s _site/index.html
+          cmp pages/index.yaml _site/index.yaml
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v5
+
+  deploy:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - name: Deploy GitHub Pages
+        id: pages
+        uses: actions/deploy-pages@v5
